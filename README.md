@@ -1,0 +1,90 @@
+# ID checked
+
+A GitHub App that shows **ID checked** on a pull request after its author verifies with [UAE PASS](https://docs.uaepass.ae/), the UAE's national digital identity.
+
+By default, that is all it shows. Name, UAE status and nationality are opt-in, one by one.
+
+> **Status: early prototype.** It has only been tested against the stand-in GitHub and UAE PASS servers in this repo, not the real ones. It isn't affiliated with or endorsed by UAE PASS or GitHub.
+
+## What people see
+
+| Pull request author | Check on the PR |
+| --- | --- |
+| Verified with UAE PASS | ✅ `ID checked: @username` |
+| Not verified | ⚪ `ID not checked: @username` |
+| Used a UAE PASS test account | ⚪ `Test only, no ID was checked: @username` |
+
+The check never fails and never blocks a merge. It says who opened the pull request, not whether the code is any good.
+
+A GitHub App can only add checks in repos where it's installed. For any other repo, paste the link to your public page (`/u/<your GitHub account ID>`) into the PR description. Anyone can paste a link, so readers should compare the username on that page with the PR's author.
+
+## What is shown and stored
+
+| Detail from UAE PASS | Shown | Stored |
+| --- | --- | --- |
+| ID was checked, and the date | Yes | Yes |
+| Full name | Only if ticked | Only if ticked |
+| UAE citizen or resident, or visitor | Only if ticked | Only if ticked |
+| Nationality | Only if ticked | Only if ticked |
+| Emirates ID number, phone, email, gender | Never | Never |
+| UAE PASS user ID | Never | As a keyed hash, so one person can link only one GitHub account |
+
+- **Unticking** a detail deletes it here and rewrites your checks, including on older commits.
+- **Removing** your ID check deletes your record and changes your checks to "ID not checked".
+- **Pull requests:** the server also keeps the repo, number, commit and author of each PR it sees, so it can update those checks later.
+
+Something that was public may already have been copied by others. Removing it here can't undo that.
+
+"ID checked" needs a UAE PASS account at level SOP3, which means a face or fingerprint check. Levels SOP1 and SOP2 are turned away. Visitors can also reach SOP3, so "ID checked" doesn't mean someone lives in the UAE.
+
+## Try it on your computer
+
+You need Node.js 22.18 or newer. No accounts are needed: the demo uses made-up GitHub and UAE PASS servers.
+
+```sh
+npm run demo
+```
+
+Open http://127.0.0.1:3000, and http://127.0.0.1:3003 to see the pretend pull request.
+
+## Run it for real
+
+1. **Host it.** GitHub must be able to reach your server at a public `https` address. A `Dockerfile` is included. Keep `/data` on a persistent volume.
+2. **Fill in the settings.** Copy `.env.example` to `.env` and set `BASE_URL`, `SESSION_SECRET` and `PERSON_ID_KEY`.
+3. **Create the GitHub App.** Run `npm run github-app-url` and open the link it prints. For an organisation, add its name: `npm run github-app-url -- my-org`. On GitHub's form, enter a webhook secret and create the app. Then generate a client secret and a private key, and copy all of them into your settings.
+4. **Install the app** on a repo and open a pull request.
+
+Run one copy of the server at a time. It uses a local SQLite file.
+
+### Staging and production
+
+`UAEPASS_ENV=staging` uses UAE PASS test accounts and the public test login from their docs. Pull requests then say "Test only".
+
+`UAEPASS_ENV=production` needs credentials issued by UAE PASS. Private companies need a UAE trade licence, an approved use case and an assessment. See [their onboarding guide](https://docs.uaepass.ae/getting-onboarded-with-uae-pass). Before going live:
+
+- Ask UAE PASS to confirm that showing a public "ID checked" result is allowed. Their [privacy rules](https://docs.uaepass.ae/security-guidelines/user-data-protection-and-privacy) limit what may be exposed or passed to third parties, and GitHub is one.
+- Replace the plain "Continue with UAE PASS" button with their [official button](https://docs.uaepass.ae/guidelines/design-guidelines/button-guidelines).
+- Get legal advice on UAE data protection law, and publish a privacy policy.
+
+## Known limits
+
+- It proves who linked the GitHub account, not who wrote the code. A verified person can still submit AI-generated or harmful code, lend out their account or have it stolen.
+- Someone could be tricked into approving a UAE PASS request that an attacker started. The page shows which GitHub account is being linked, but the UAE PASS app doesn't.
+- An ID check doesn't expire yet.
+- There is no rate limiting. Put the server behind a proxy that has it.
+
+## Not built yet
+
+- A track record, such as merged pull requests since verifying
+- Bans that follow a person to a new GitHub account
+- Expiry and re-checking
+
+## Development
+
+```sh
+npm ci
+npm run typecheck
+npm test
+```
+
+There are no runtime dependencies. `CLAUDE.md` has the rules a change must not break.

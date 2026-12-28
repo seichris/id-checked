@@ -1,0 +1,21 @@
+{
+  "name": "id-checked",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GitHub App that shows \"ID checked\" on a pull request after its author verifies with UAE PASS",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/main.ts",
+    "demo": "node --disable-warning=ExperimentalWarning scripts/demo.ts",
+    "github-app-url": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/github-app-url.ts",
+    "typecheck": "tsc",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}
