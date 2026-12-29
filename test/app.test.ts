@@ -81,6 +81,19 @@ describe("what is shown", () => {
     assert.match(summary, /- Nationality: DEU/);
   });
 
+  it("shows citizens and residents as one group, and never the Emirates ID number behind it", async () => {
+    await start();
+    const browser = new Browser(world);
+    await browser.signIn();
+    await world.openPr();
+    await browser.verify("resident", ["residency"]);
+    const run = world.github.runFor(SHA_A);
+    assert.match(run?.output.summary ?? "", /- UAE status: Citizen or resident/);
+    assert.doesNotMatch(run?.output.title ?? "", /resident/i);
+    const shown = JSON.stringify(run) + (await browser.page("/u/101"));
+    for (const value of PRIVATE) assert.ok(!shown.includes(value), value);
+  });
+
   it("doesn't let a name add markup, links or mentions", async () => {
     await start();
     const browser = new Browser(world);
@@ -295,6 +308,18 @@ describe("sign-in safety", () => {
     const forged = Buffer.from(JSON.stringify({ data: { id: 202, login: "mallory" }, exp: Date.now() + 9e6 })).toString("base64url");
     browser.cookies.set("idc_session", `${forged}.${sealed.split(".")[1]}`);
     assert.match(await browser.page(), /Sign in with GitHub/);
+  });
+
+  it("saves nothing when the person cancels in UAE PASS", async () => {
+    await start();
+    const browser = new Browser(world);
+    await browser.signIn();
+    const begun = await browser.submit("/account/save", [["show", "name"]]);
+    const state = new URL(begun.headers.get("location") ?? "").searchParams.get("state");
+    await browser.request(`/auth/uaepass/callback?error=access_denied&state=${state}`);
+    assert.match(await browser.page(), /nothing was saved/);
+    assert.equal(world.store.getVerification(101), null);
+    assert.equal(world.uaepass.tokenRequests, 0);
   });
 
   it("doesn't link a sign-in started for one GitHub account to another", async () => {
