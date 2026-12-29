@@ -15,6 +15,15 @@ export interface CheckOutput {
 
 export const CHECK_NAME = "ID check";
 
+class NotFound extends Error {}
+
+interface IssueComment {
+  id: number;
+  body: string;
+  user: { type: string };
+  performed_via_github_app?: { id: number } | null;
+}
+
 export class GitHub {
   readonly #config: Config;
   readonly #tokens = new Map<number, { token: string; expiresAt: number }>();
@@ -105,6 +114,40 @@ export class GitHub {
     await this.#api("PATCH", `/repos/${repo}/check-runs/${checkRunId}`, token, checkBody(output));
   }
 
+  // Only needed after an interrupted create. A marker copied by another user or bot
+  // is never authority to edit their comment.
+  async findComment(installation: number, repo: string, pr: number, marker: string): Promise<number | null> {
+    const token = await this.#installationToken(installation);
+    for (let page = 1; ; page++) {
+      const path = `/repos/${repo}/issues/${pr}/comments?per_page=100&page=${page}`;
+      const comments = (await this.#api("GET", path, token)) as IssueComment[];
+      const ours = comments.find(c => c.user?.type === "Bot" &&
+        String(c.performed_via_github_app?.id) === this.#config.github.appId && c.body?.includes(marker));
+      if (ours) return ours.id;
+      if (comments.length < 100) return null;
+    }
+  }
+
+  async createComment(installation: number, repo: string, pr: number, body: string): Promise<number> {
+    const token = await this.#installationToken(installation);
+    const comment = await this.#api("POST", `/repos/${repo}/issues/${pr}/comments`, token, { body }) as IssueComment;
+    if (!Number.isSafeInteger(comment.id)) throw new Error("Missing GitHub comment ID");
+    return comment.id;
+  }
+
+  /** A 404 can mean the installation lost access. Confirm absence before forgetting the ID. */
+  async changeComment(installation: number, repo: string, pr: number, id: number, body: string | null): Promise<boolean> {
+    const token = await this.#installationToken(installation);
+    try {
+      await this.#api(body ? "PATCH" : "DELETE", `/repos/${repo}/issues/comments/${id}`, token, body ? { body } : undefined);
+      return true;
+    } catch (error) {
+      if (!(error instanceof NotFound)) throw error;
+      await this.#api("GET", `/repos/${repo}/issues/${pr}/comments?per_page=1`, token);
+      return false;
+    }
+  }
+
   async #installationToken(installationId: number): Promise<string> {
     const cached = this.#tokens.get(installationId);
     if (cached && cached.expiresAt - Date.now() > 60_000) return cached.token;
@@ -143,6 +186,8 @@ export class GitHub {
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(8000),
     });
+    if (response.status === 204) return null;
+    if (response.status === 404) throw new NotFound(`GitHub ${method} ${path} failed (404)`);
     if (!response.ok) throw new Error(`GitHub ${method} ${path} failed (${response.status})`);
     return response.json();
   }

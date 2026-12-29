@@ -29,6 +29,12 @@ export interface CheckRun {
   shown: string | null;
 }
 
+export interface CommentState {
+  // A null ID means the create request may have reached GitHub before we lost the response.
+  id: number | null;
+  shown: string | null;
+}
+
 export class AlreadyLinkedError extends Error {}
 
 // Every verification belongs to one UAE PASS environment, and reads only see the
@@ -65,6 +71,13 @@ export class Store {
       ) STRICT;
       CREATE INDEX IF NOT EXISTS pull_heads_by_author ON pull_heads (github_id);
       CREATE INDEX IF NOT EXISTS pull_heads_by_commit ON pull_heads (repo_id, head_sha);
+      CREATE TABLE IF NOT EXISTS status_comments (
+        repo_id INTEGER NOT NULL,
+        pr_number INTEGER NOT NULL,
+        comment_id INTEGER,
+        shown TEXT,
+        PRIMARY KEY (repo_id, pr_number)
+      ) STRICT;
       CREATE TABLE IF NOT EXISTS check_runs (
         repo_id INTEGER NOT NULL,
         head_sha TEXT NOT NULL,
@@ -169,6 +182,26 @@ export class Store {
     this.#db
       .prepare("UPDATE check_runs SET check_run_id = ?, shown = ? WHERE repo_id = ? AND head_sha = ?")
       .run(checkRunId, shown, repoId, headSha);
+  }
+
+  getComment(repoId: number, prNumber: number): CommentState | null {
+    const row = this.#db.prepare("SELECT * FROM status_comments WHERE repo_id = ? AND pr_number = ?").get(repoId, prNumber);
+    if (!row) return null;
+    return {
+      id: row.comment_id === null ? null : Number(row.comment_id),
+      shown: row.shown === null ? null : String(row.shown),
+    };
+  }
+
+  setComment(repoId: number, prNumber: number, state: CommentState | null): void {
+    if (!state) {
+      this.#db.prepare("DELETE FROM status_comments WHERE repo_id = ? AND pr_number = ?").run(repoId, prNumber);
+      return;
+    }
+    this.#db.prepare(
+      `INSERT INTO status_comments (repo_id, pr_number, comment_id, shown) VALUES (?, ?, ?, ?)
+       ON CONFLICT (repo_id, pr_number) DO UPDATE SET comment_id = excluded.comment_id, shown = excluded.shown`,
+    ).run(repoId, prNumber, state.id, state.shown);
   }
 
   close(): void {

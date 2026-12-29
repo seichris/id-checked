@@ -29,9 +29,11 @@ A GitHub App can only add checks in repos where it's installed. For any other re
 | Emirates ID number, phone, email, gender | Never | Never |
 | UAE PASS user ID | Never | As a keyed hash, so one person can link only one GitHub account |
 
+When you share UAE status, the app also posts one comment per pull request. It says **🇦🇪 UAE citizen or resident** or **🇦🇪 Visitor** and includes the date. [UAE PASS](https://docs.uaepass.ae/resources/attributes-list) groups citizens and residents together. The app never guesses from nationality. Staging comments say **Test only**. Turning sharing off or removing your check removes the comment, though copies may remain in notifications.
+
 - **Unticking** a detail deletes it here and rewrites your checks, including on older commits.
 - **Removing** your ID check deletes your record and changes your checks to "ID not checked".
-- **Pull requests:** the server also keeps the repo, number, commit and author of each PR it sees, so it can update those checks later.
+- **Pull requests:** the server also keeps the repo, number, commit and author of each PR it sees, plus the comment ID and a digest of its text for updates and removal.
 
 Something that was public may already have been copied by others. Removing it here can't undo that.
 
@@ -52,7 +54,7 @@ Open http://127.0.0.1:3000, and http://127.0.0.1:3003 to see the pretend pull re
 1. **Host it.** GitHub must be able to reach your server at a public `https` address. A `Dockerfile` is included. Keep `/data` on a persistent volume.
 2. **Fill in the settings.** Copy `.env.example` to `.env` and set `BASE_URL`, `SESSION_SECRET` and `PERSON_ID_KEY`.
 3. **Create the GitHub App.** Run `npm run github-app-url` and open the link it prints. For an organisation, add its name: `npm run github-app-url -- my-org`. On GitHub's form, enter a webhook secret and create the app. Then generate a client secret and a private key, and copy all of them into your settings.
-4. **Install the app** on a repo and open a pull request.
+4. **Install the app** on a repo and open a pull request. The app needs read and write access to Checks and Pull requests. For existing installations, approve the Pull requests permission update to enable comments.
 
 Run one copy of the server at a time. It uses a local SQLite file.
 

@@ -72,6 +72,10 @@ export class FakeGitHub {
   /** Who is signed in to GitHub in the pretend browser. */
   signedInAs = 101;
   runs: FakeRun[] = [];
+  comments: { id: number; repo: string; pr: number; body: string; user: { type: string }; performed_via_github_app: { id: number } }[] = [];
+  commentSequence = 0;
+  loseCommentResponse = false;
+  denyComments = false;
   failUpdates = false;
   failLookups = false;
   slowCreateMs = 0;
@@ -124,6 +128,38 @@ export class FakeGitHub {
       const valid = createVerify("RSA-SHA256").update(`${head}.${claims}`).verify(publicKey, signature ?? "", "base64url");
       if (!valid) return json(res, 401, { message: "bad JWT" });
       return json(res, 201, { token: "installation-token", expires_at: new Date(Date.now() + 3600_000).toISOString() });
+    }
+
+    const thread = /^\/repos\/([^/]+\/[^/]+)\/issues\/(\d+)\/comments$/.exec(url.pathname);
+    const single = /^\/repos\/([^/]+\/[^/]+)\/issues\/comments\/(\d+)$/.exec(url.pathname);
+    if ((thread || single) && auth === "installation-token") {
+      if (this.denyComments) return json(res, 403, {});
+      if (thread) {
+        const repo = thread[1]!;
+        const pr = Number(thread[2]);
+        if (req.method === "GET") {
+          const start = (Number(url.searchParams.get("page") || 1) - 1) * 100;
+          return json(res, 200, this.comments.filter(c => c.repo === repo && c.pr === pr).slice(start, start + 100));
+        }
+        if (req.method === "POST") {
+          const created = { repo, pr, id: ++this.commentSequence, body: JSON.parse(text).body,
+            user: { type: "Bot" }, performed_via_github_app: { id: 1 } };
+          this.comments.push(created);
+          return this.loseCommentResponse ? json(res, 502, {}) : json(res, 201, created);
+        }
+      } else if (single) {
+        const target = this.comments.find(c => c.id === Number(single[2]) && c.repo === single[1]);
+        if (!target) return json(res, 404, {});
+        if (req.method === "DELETE") {
+          this.comments.splice(this.comments.indexOf(target), 1);
+          res.writeHead(204).end();
+          return;
+        }
+        if (req.method === "PATCH") {
+          target.body = JSON.parse(text).body;
+          return json(res, 200, target);
+        }
+      }
     }
 
     const run = /^\/repos\/([^/]+\/[^/]+)\/check-runs(?:\/(\d+))?$/.exec(url.pathname);

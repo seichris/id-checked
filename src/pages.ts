@@ -89,7 +89,7 @@ ${notice(note)}
 ${
   outOfDate > 0 &&
   html`<form class="notice warn" method="post" action="/account/retry">${token}
-<p>${outOfDate === 1 ? "1 pull request check still shows" : `${outOfDate} pull request checks still show`} old information.</p>
+<p>${outOfDate === 1 ? "1 GitHub update is pending" : `${outOfDate} GitHub updates are pending`}. Retry to apply your sharing choices to pull request checks and comments.</p>
 <button class="plain">Update now</button></form>`
 }
 <form class="choices" method="post" action="/account/save">
@@ -97,7 +97,7 @@ ${token}
 <div class="columns">
 <fieldset>
 <legend>Also show, if you want</legend>
-<p class="hint">Everything here is off unless you tick it. Ticked details are public on your pull requests.</p>
+<p class="hint">Everything here is off unless you tick it. Ticked details are public on your pull requests. Sharing UAE status also posts a 🇦🇪 comment in the conversation. Untick it to remove the comment. Copies may remain in notifications.</p>
 ${FIELD_NAMES.map(
   (name) => html`<label><input type="checkbox" name="show" value="${name}" class="pick-${name}"${
     verification?.shared[name] ? new Html(" checked") : ""
