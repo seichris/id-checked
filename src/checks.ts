@@ -74,6 +74,21 @@ export function renderCheck(authors: Author[], config: Pick<Config, "baseUrl" | 
   };
 }
 
+const COMMENT_MARKER = "<!-- id-checked:uae-status -->";
+
+/** Each conversation belongs to one PR author, even when commits are shared. */
+export function renderStatusComment(v: Verification | null, env: Config["uaepass"]["env"]): string | null {
+  const status = v?.shared.residency;
+  if (!v || (status !== "Citizen or resident" && status !== "Visitor")) return null;
+  const label = status === "Visitor" ? "Visitor" : "UAE citizen or resident";
+  const date = formatDate(v.checkedAt);
+  const title = env !== "production" ? `**Test only** · 🇦🇪 **${label}**` : `🇦🇪 **${label}**`;
+  const detail = env !== "production"
+    ? `The PR author used a UAE PASS test account on ${date}. This does not verify real citizenship or residency.`
+    : `The PR author shared this UAE PASS status from ${date}. It may have changed since then.`;
+  return [title, detail, COMMENT_MARKER].join("\n\n");
+}
+
 export class Checks {
   readonly #config: Config;
   readonly #store: Store;
@@ -88,16 +103,60 @@ export class Checks {
 
   /** Makes the check on GitHub match the database. Does nothing if it already does. */
   async sync(repoId: number, headSha: string, force = false): Promise<void> {
-    // One at a time per commit, so a push and a new verification can't overwrite each other.
-    const key = `${repoId}/${headSha}`;
+    // A check failure must not prevent withdrawal of a public comment, or vice versa.
+    const jobs = [
+      this.#locked(`check/${repoId}/${headSha}`, () => this.#syncNow(repoId, headSha, force)),
+      ...this.#store.pullHeads(repoId, headSha).map(head =>
+        this.#locked(`comment/${repoId}/${head.prNumber}`, () => this.#syncComment(head, force))),
+    ];
+    const results = await Promise.allSettled(jobs);
+    for (const result of results) if (result.status === "rejected") throw result.reason;
+  }
+
+  async #locked(key: string, work: () => Promise<void>): Promise<void> {
     const previous = this.#locks.get(key) ?? Promise.resolve();
-    const current = previous.catch(() => {}).then(() => this.#syncNow(repoId, headSha, force));
+    const current = previous.catch(() => {}).then(work);
     this.#locks.set(key, current);
     try {
       await current;
     } finally {
       if (this.#locks.get(key) === current) this.#locks.delete(key);
     }
+  }
+
+  #comment(head: PullHead) {
+    const previous = this.#store.getComment(head.repoId, head.prNumber);
+    const body = renderStatusComment(this.#store.getVerification(head.githubId), this.#config.uaepass.env);
+    const digest = body ? digestOf(body) : null;
+    return { previous, body, digest, dirty: body ? previous?.shown !== digest : previous !== null };
+  }
+
+  async #syncComment(head: PullHead, force: boolean): Promise<void> {
+    const { repoId, prNumber, headSha } = head;
+    const run = this.#store.getCheckRun(repoId, headSha);
+    const { previous, body, digest, dirty } = this.#comment(head);
+    if (!run || (!dirty && !(force && body))) return;
+    const { installationId, repoName } = run;
+    let id = previous?.id ?? null;
+    // Record the in-flight write before waiting for anything, so a simultaneous
+    // opt-out or lost HTTP response always leaves a retryable record.
+    this.#store.setComment(repoId, prNumber, { id, shown: null });
+    if (!id || !body || force) {
+      // GitHub can finish a create after we gave up on it. Look for every copy, so
+      // a comment is never posted twice and none outlives an opt-out.
+      const found = await this.#github.findComments(installationId, repoName, prNumber, COMMENT_MARKER);
+      id ??= found[0] ?? null;
+      this.#store.setComment(repoId, prNumber, { id, shown: null });
+      for (const copy of found) {
+        if (copy !== id) await this.#github.changeComment(installationId, repoName, prNumber, copy, null);
+      }
+    }
+    if (id && !await this.#github.changeComment(installationId, repoName, prNumber, id, body)) id = null;
+    if (body && !id) {
+      this.#store.setComment(repoId, prNumber, { id: null, shown: null });
+      id = await this.#github.createComment(installationId, repoName, prNumber, body);
+    }
+    this.#store.setComment(repoId, prNumber, body ? { id, shown: digest } : null);
   }
 
   async #syncNow(repoId: number, headSha: string, force: boolean): Promise<void> {
@@ -138,7 +197,18 @@ export class Checks {
   }
 
   #outOfDate(githubId: number): CheckRun[] {
-    return this.#store.checkRunsFor(githubId).filter((run) => run.shown !== digestOf(this.#render(run)));
+    const pending = new Set<string>();
+    return this.#store.checkRunsFor(githubId).filter(run => {
+      let dirty = run.shown !== digestOf(this.#render(run));
+      for (const head of this.#store.pullHeads(run.repoId, run.headSha)) {
+        const key = `${head.repoId}/${head.prNumber}`;
+        if (head.githubId === githubId && !pending.has(key) && this.#comment(head).dirty) {
+          pending.add(key);
+          dirty = true;
+        }
+      }
+      return dirty;
+    });
   }
 
   #render(run: CheckRun): CheckOutput {
@@ -149,6 +219,6 @@ export class Checks {
   }
 }
 
-function digestOf(output: CheckOutput): string {
+function digestOf(output: CheckOutput | string): string {
   return createHash("sha256").update(JSON.stringify(output)).digest("hex");
 }

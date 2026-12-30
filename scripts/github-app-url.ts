@@ -16,7 +16,7 @@ const params: [string, string][] = [
   ["webhook_url", `${base}/webhooks/github`],
   ["events[]", "pull_request"],
   ["checks", "write"],
-  ["pull_requests", "read"],
+  ["pull_requests", "write"],
 ];
 for (const [key, value] of params) url.searchParams.append(key, value);
 console.log(url.href);

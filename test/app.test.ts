@@ -156,10 +156,10 @@ describe("changing your mind", () => {
     await browser.verify("resident", ["name"]);
     world.github.failUpdates = true;
     await browser.submit("/account/remove");
-    assert.match(await browser.page(), /1 pull request check still shows/);
+    assert.match(await browser.page(), /1 GitHub update is pending/);
     world.github.failUpdates = false;
     await browser.submit("/account/retry");
-    assert.doesNotMatch(await browser.page(), /still shows/);
+    assert.doesNotMatch(await browser.page(), /update is pending|Update now/);
     assert.equal(world.github.runFor(SHA_A)?.output.title, "ID not checked: @alice");
   });
 });
