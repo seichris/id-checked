@@ -79,13 +79,13 @@ export function homePage(env: Env, note: string | null): string {
   const isTest = env.uaepass.env !== "production";
   return page(
     env,
-    "A real person behind the pull request",
+    "AI can write a pull request. It can’t show ID.",
     html`
 ${notice(note)}
 <section class="hero">
 <div>
-<h1>Show there’s a real person behind your pull request</h1>
-<p class="lead">Verify once with UAE PASS, the UAE’s national digital identity. Your pull requests then say “ID checked” in repos that use this app.</p>
+<h1><span>AI can write a pull request.</span> <span>It can’t show ID.</span></h1>
+<p class="lead">Show there’s a real person behind yours. Verify once with UAE PASS, the UAE’s national digital identity, and your pull requests say “ID checked” in repos that use this app.</p>
 <p><a class="button" href="/auth/github/start">Sign in with GitHub</a></p>
 <p class="hint">Only the check and its date are shown, unless you choose to add more.</p>
 </div>
@@ -107,22 +107,22 @@ ${notice(note)}
 <section class="problem">
 <p class="figure"><strong>59%</strong> of open source maintainers say contributions have grown since generative AI. <a href="${LF_SURVEY}">Linux Foundation survey, 2026</a></p>
 <div>
-<h2>More pull requests, less to go on</h2>
-<p>Writing a pull request got cheap. <a href="${GITHUB_POST}">Reviewing one didn’t.</a> When one comes from an account with no history, nobody knows who is behind it, and anyone can make another account in minutes.</p>
-<p>The code can’t answer the simplest question: is there a real person here?</p>
+<h2>Open source needs this now</h2>
+<p>AI made pull requests almost free to write. Reviewing them still takes a person, and there aren’t enough hours. <a href="${GITHUB_POST}">Some projects now accept them by invitation only.</a></p>
+<p>That shuts out real people too. Maintainers need a quick answer to a simple question: is there a real person here?</p>
 </div>
 </section>
 <section class="answer">
-<h2>An identity backed by a government</h2>
+<h2>The UAE already has the answer</h2>
 <div class="columns">
-<div><h3>A face or fingerprint</h3><p><a href="${UAE_PASS_ABOUT}">UAE PASS</a> is run by UAE government bodies. We only accept accounts it has verified by face or fingerprint.</p></div>
+<div><h3>Backed by a government</h3><p><a href="${UAE_PASS_ABOUT}">UAE PASS</a> is run by UAE government bodies. We only accept accounts it has verified by face or fingerprint.</p></div>
 <div><h3>One person, one account</h3><p>Each UAE PASS identity can be linked to one GitHub account, so nobody can use one ID for a crowd of accounts.</p></div>
 <div><h3>Private by default</h3><p>Your name, UAE status and nationality stay off your pull requests unless you tick them. You can remove your ID check at any time.</p></div>
 </div>
 </section>
 <section class="limits">
 <h2>What it doesn’t say</h2>
-<p>It isn’t a review of the code or a promise about the person. Not having it isn’t a bad sign, and it never blocks a pull request.</p>
+<p>It isn’t a review of the code or a promise about the person, and they may still have used AI. Not having it isn’t a bad sign, and it never blocks a pull request.</p>
 </section>`,
     {
       wide: true,
@@ -299,6 +299,7 @@ dd { margin: 0; }
 .wide main > .notice { margin: 0 var(--side) 2rem; padding-inline: 1rem; }
 .wide .brand { margin-bottom: clamp(2rem, 6vw, 4rem); }
 .wide h1 { font-size: clamp(2.1rem, 5.2vw, 3.4rem); line-height: 1.05; letter-spacing: -.035em; }
+.wide h1 span { display: block; text-wrap: balance; }
 .wide h2 { margin: 0 0 1rem; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
 .wide h3 { margin: 0 0 .3rem; font-size: 1.05rem; }
 .wide .columns { margin: 0; }
