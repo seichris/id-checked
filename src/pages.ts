@@ -59,6 +59,11 @@ const PULL_ICON = new Html(
   '<svg class="pull" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="3.5" r="1.75"/><circle cx="4" cy="12.5" r="1.75"/><circle cx="12" cy="12.5" r="1.75"/><path d="M4 5.25v5.5M12 10.75V6a2 2 0 0 0-2-2H7.5M9.25 2 7.25 4l2 2"/></svg>',
 );
 
+// Drawn rather than an emoji, because Windows shows flag emoji as letters.
+const UAE_FLAG = new Html(
+  '<svg class="flag" viewBox="0 0 12 6" aria-hidden="true"><path fill="#00732f" d="M0 0h12v2H0z"/><path fill="#fff" d="M0 2h12v2H0z"/><path fill="#000" d="M0 4h12v2H0z"/><path fill="#f00" d="M0 0h3v6H0z"/></svg>',
+);
+
 // Made-up pull requests. The checked one must not look like better code, only like a known person.
 const EXAMPLE_PULLS = [
   { title: "Fix typo in README" },
@@ -94,7 +99,7 @@ ${notice(note)}
       ({ title, checked }) => html`
 <li${checked && new Html(' class="known"')}>${PULL_ICON}<div><strong>${title}</strong>${
         checked
-          ? html`<span><span class="tick" aria-hidden="true"></span>ID checked</span>`
+          ? html`<span>${UAE_FLAG}ID checked</span>`
           : html`<span>Opened by someone new</span>`
       }</div></li>`,
     )}
@@ -316,9 +321,10 @@ figcaption { margin-top: .9rem; color: var(--soft); font-size: .875rem; }
 .pulls div > span { font-size: .875rem; }
 .pulls .known { margin: -1px -.35rem 0; padding: 1.1rem 1.45rem; border: 0; border-radius: .75rem; background: var(--card); color: var(--ink); box-shadow: 0 0 0 1.5px var(--green), 0 1rem 2.5rem -1rem rgb(0 0 0 / .28); }
 .pulls .known strong { font-size: 1.125rem; font-weight: 650; }
-.pulls .known div > span { display: flex; gap: .45rem; margin-top: .2rem; color: var(--green); font-size: 1rem; font-weight: 600; }
+.pulls .known div > span { display: flex; align-items: center; gap: .5rem; margin-top: .2rem; color: var(--green); font-size: 1rem; font-weight: 600; }
 .pull { flex: none; width: 1.15rem; height: 1.15rem; margin-top: .2rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .known .pull { color: var(--green); }
+.flag { flex: none; width: 1.7rem; height: .85rem; border-radius: .125rem; box-shadow: 0 0 0 1px var(--line); }
 .problem { --soft: #b4c9be; padding-block: clamp(3rem, 7vw, 5rem); background: var(--deep); color: #f1f7f3; }
 .problem a { color: inherit; text-underline-offset: .2em; }
 .problem p:last-child { margin: 0; }
