@@ -131,7 +131,7 @@ ${
 <p>Paste this link into your pull request description:</p>
 <p><a class="link" href="/u/${user.id}">${config.baseUrl}/u/${user.id}</a></p>
 <h2>Remove your ID check</h2>
-<p>This deletes your record and changes your existing pull requests to “ID not checked”.</p>
+<p>This deletes your record and changes your existing pull requests to “ID not checked”. Backups may keep deleted details for up to a week.</p>
 <form method="post" action="/account/remove">${token}<button class="plain danger">Remove my ID check</button></form>`
 }
 <form class="signout" method="post" action="/signout">${token}<button class="plain">Sign out</button></form>`,
