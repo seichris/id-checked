@@ -25,6 +25,22 @@ afterEach(async () => {
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true });
 });
 
+describe("homepage", () => {
+  it("says the pull requests are examples, and what a test server shows instead", async () => {
+    await start({ env: "staging" });
+    const page = await new Browser(world).page("/");
+    assert.match(page, /An example, not real pull requests\. On this test server, the check says “Test only/);
+    assert.match(page, /class="test-bar"/);
+  });
+
+  it("has nothing the security policy would block", async () => {
+    await start();
+    const page = await new Browser(world).page("/");
+    assert.doesNotMatch(page, /On this test server/);
+    assert.doesNotMatch(page, /<script|<img|<iframe|\sstyle=/);
+  });
+});
+
 describe("what is shown", () => {
   it("shows only ID checked by default, and stores nothing else about the person", async () => {
     const folder = databaseFolder();
