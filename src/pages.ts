@@ -26,7 +26,12 @@ function html(strings: TemplateStringsArray, ...parts: Part[]): Html {
 
 type Env = Pick<Config, "uaepass">;
 
-function page(env: Env, title: string, body: Html): string {
+interface PageOptions {
+  description?: string;
+  wide?: boolean;
+}
+
+function page(env: Env, title: string, body: Html, { description, wide }: PageOptions = {}): string {
   const isTest = env.uaepass.env !== "production";
   return html`<!doctype html>
 <html lang="en">
@@ -34,34 +39,96 @@ function page(env: Env, title: string, body: Html): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · ID checked</title>
+${description && html`<meta name="description" content="${description}">`}
 <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body${wide && new Html(' class="wide"')}>
 ${isTest && html`<p class="test-bar"><strong>Test server.</strong> It uses UAE PASS test accounts, so nothing here proves who anyone is.</p>`}
 <main>
 <p class="brand"><a href="/">ID checked</a></p>
 ${body}
 </main>
-<footer>Not affiliated with or endorsed by UAE PASS or GitHub.</footer>
+<footer>Not affiliated with or endorsed by UAE PASS or GitHub. <a href="https://github.com/seichris/id-checked">Source code</a></footer>
 </body>
 </html>`.value;
 }
 
 const notice = (text: string | null) => text && html`<p class="notice" role="status">${text}</p>`;
 
+const PULL_ICON = new Html(
+  '<svg class="pull" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="3.5" r="1.75"/><circle cx="4" cy="12.5" r="1.75"/><circle cx="12" cy="12.5" r="1.75"/><path d="M4 5.25v5.5M12 10.75V6a2 2 0 0 0-2-2H7.5M9.25 2 7.25 4l2 2"/></svg>',
+);
+
+// Made-up pull requests. The checked one must not look like better code, only like a known person.
+const EXAMPLE_PULLS = [
+  { title: "Fix typo in README" },
+  { title: "Improve performance" },
+  { title: "Handle an empty config file", checked: true },
+  { title: "Refactor helpers" },
+  { title: "Add missing null check" },
+];
+
+const LF_SURVEY =
+  "https://www.linuxfoundation.org/press/new-lf-research-survey-shows-generative-ai-cuts-open-source-coding-time-in-half-but-25-of-incoming-pull-requests-are-considered-ai-slop";
+const GITHUB_POST =
+  "https://github.blog/open-source/maintainers/welcome-to-the-eternal-september-of-open-source-heres-what-we-plan-to-do-for-maintainers/";
+const UAE_PASS_ABOUT =
+  "https://u.ae/en/about-the-uae/digital-uae/digital-transformation/platforms-and-apps/the-uae-pass-app";
+
 export function homePage(env: Env, note: string | null): string {
+  const isTest = env.uaepass.env !== "production";
   return page(
     env,
-    "Show a real person opened your pull request",
+    "A real person behind the pull request",
     html`
 ${notice(note)}
-<h1>Show that a real person opened your pull request</h1>
-<p class="lead">Verify once with UAE PASS. Your pull requests then say “ID checked” in repos that use this app.</p>
+<section class="hero">
+<div>
+<h1>Show there’s a real person behind your pull request</h1>
+<p class="lead">Verify once with UAE PASS, the UAE’s national digital identity. Your pull requests then say “ID checked” in repos that use this app.</p>
 <p><a class="button" href="/auth/github/start">Sign in with GitHub</a></p>
-<h2>What people see</h2>
-<p>Only that your ID was checked, and when. Your name, UAE status and nationality stay private unless you choose to show them.</p>
-<h2>What it doesn't say</h2>
-<p>It isn't a review of your code, and it never blocks a pull request. You can remove it at any time.</p>`,
+<p class="hint">Only the check and its date are shown, unless you choose to add more.</p>
+</div>
+<figure>
+<ul class="pulls">${EXAMPLE_PULLS.map(
+      ({ title, checked }) => html`
+<li${checked && new Html(' class="known"')}>${PULL_ICON}<div><strong>${title}</strong>${
+        checked
+          ? html`<span><span class="tick" aria-hidden="true"></span>ID checked</span>`
+          : html`<span>Opened by someone new</span>`
+      }</div></li>`,
+    )}
+</ul>
+<figcaption>An example, not real pull requests.${
+      isTest && " On this test server, the check says “Test only, no ID was checked” instead."
+    }</figcaption>
+</figure>
+</section>
+<section class="problem">
+<p class="figure"><strong>59%</strong> of open source maintainers say contributions have grown since generative AI. <a href="${LF_SURVEY}">Linux Foundation survey, 2026</a></p>
+<div>
+<h2>More pull requests, less to go on</h2>
+<p>Writing a pull request got cheap. <a href="${GITHUB_POST}">Reviewing one didn’t.</a> When one comes from an account with no history, nobody knows who is behind it, and anyone can make another account in minutes.</p>
+<p>The code can’t answer the simplest question: is there a real person here?</p>
+</div>
+</section>
+<section class="answer">
+<h2>An identity backed by a government</h2>
+<div class="columns">
+<div><h3>A face or fingerprint</h3><p><a href="${UAE_PASS_ABOUT}">UAE PASS</a> is run by UAE government bodies. We only accept accounts it has verified by face or fingerprint.</p></div>
+<div><h3>One person, one account</h3><p>Each UAE PASS identity can be linked to one GitHub account, so nobody can use one ID for a crowd of accounts.</p></div>
+<div><h3>Private by default</h3><p>Your name, UAE status and nationality stay off your pull requests unless you tick them. You can remove your ID check at any time.</p></div>
+</div>
+</section>
+<section class="limits">
+<h2>What it doesn’t say</h2>
+<p>It isn’t a review of the code or a promise about the person. Not having it isn’t a bad sign, and it never blocks a pull request.</p>
+</section>`,
+    {
+      wide: true,
+      description:
+        "Verify once with UAE PASS, the UAE’s national digital identity, and your pull requests show that your ID was checked.",
+    },
   );
 }
 
@@ -177,11 +244,14 @@ export const STYLE = `
   --on-green: light-dark(#ffffff, #0c1711);
   --amber: light-dark(#fdf0cf, #3a2f12);
   --red: light-dark(#a3261b, #f0968c);
+  --deep: light-dark(#0b3f2b, #0d2c20);
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
-main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
-footer { max-width: 46rem; margin: 0 auto; padding: 1rem 1.25rem 2rem; color: var(--soft); font-size: .875rem; }
+body { --side: max(1.25rem, (100% - 43.5rem) / 2); }
+body.wide { --side: max(1.25rem, (100% - 66rem) / 2); }
+main { padding: 2rem var(--side) 3rem; }
+footer { padding: 1rem var(--side) 2rem; color: var(--soft); font-size: .875rem; }
 a { color: var(--green); }
 .brand { margin: 0 0 2.5rem; font-weight: 650; }
 .brand a { color: inherit; text-decoration: none; }
@@ -223,4 +293,39 @@ dd { margin: 0; }
 .facts dd { text-align: right; font-weight: 600; }
 .link { overflow-wrap: anywhere; }
 .signout { margin-top: 3rem; }
+
+.wide main { padding: 2rem 0 0; }
+.wide main > * { margin-inline: 0; padding-inline: var(--side); }
+.wide main > .notice { margin: 0 var(--side) 2rem; padding-inline: 1rem; }
+.wide .brand { margin-bottom: clamp(2rem, 6vw, 4rem); }
+.wide h1 { font-size: clamp(2.1rem, 5.2vw, 3.4rem); line-height: 1.05; letter-spacing: -.035em; }
+.wide h2 { margin: 0 0 1rem; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+.wide h3 { margin: 0 0 .3rem; font-size: 1.05rem; }
+.wide .columns { margin: 0; }
+.hero, .problem { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+.hero { padding-bottom: clamp(3rem, 7vw, 5.5rem); }
+.hero .button { margin-top: .75rem; }
+figure { margin: 0; min-width: 0; }
+figcaption { margin-top: .9rem; color: var(--soft); font-size: .875rem; }
+.pulls { list-style: none; margin: 0; padding: 0; }
+.pulls li { display: flex; gap: .85rem; padding: .8rem 1.1rem; border-bottom: 1px solid var(--line); color: var(--soft); }
+.pulls li:last-child { border-bottom: 0; }
+.pulls strong, .pulls div > span { display: block; }
+.pulls strong { font-weight: 550; }
+.pulls div > span { font-size: .875rem; }
+.pulls .known { margin: -1px -.35rem 0; padding: 1.1rem 1.45rem; border: 0; border-radius: .75rem; background: var(--card); color: var(--ink); box-shadow: 0 0 0 1.5px var(--green), 0 1rem 2.5rem -1rem rgb(0 0 0 / .28); }
+.pulls .known strong { font-size: 1.125rem; font-weight: 650; }
+.pulls .known div > span { display: flex; gap: .45rem; margin-top: .2rem; color: var(--green); font-size: 1rem; font-weight: 600; }
+.pull { flex: none; width: 1.15rem; height: 1.15rem; margin-top: .2rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.known .pull { color: var(--green); }
+.problem { --soft: #b4c9be; padding-block: clamp(3rem, 7vw, 5rem); background: var(--deep); color: #f1f7f3; }
+.problem a { color: inherit; text-underline-offset: .2em; }
+.problem p:last-child { margin: 0; }
+.figure { margin: 0; font-size: 1.125rem; }
+.figure strong { display: block; margin-bottom: .75rem; font-size: clamp(4.5rem, 13vw, 8.5rem); font-weight: 650; line-height: .85; letter-spacing: -.055em; }
+.figure a { display: block; margin-top: .5rem; color: var(--soft); font-size: .9375rem; }
+.answer { padding-top: clamp(3rem, 7vw, 5rem); }
+.answer .columns { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.limits { padding-block: clamp(2.5rem, 5vw, 3.5rem) clamp(3rem, 6vw, 4.5rem); }
+.limits h2 { font-size: 1.05rem; letter-spacing: 0; margin-bottom: .3rem; }
 `;
