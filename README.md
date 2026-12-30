@@ -73,6 +73,7 @@ To back up that file while the server runs, use SQLite's `VACUUM INTO`. A plain 
 
 - Ask UAE PASS to confirm that showing a public "ID checked" result is allowed. Their [privacy rules](https://docs.uaepass.ae/security-guidelines/user-data-protection-and-privacy) limit what may be exposed or passed to third parties, and GitHub is one.
 - Replace the plain "Continue with UAE PASS" button with their [official button](https://docs.uaepass.ae/guidelines/design-guidelines/button-guidelines).
+- Get their written consent before showing the UAE PASS logo beside "Powered by UAE PASS". The [words alone](https://docs.uaepass.ae/guidelines/design-guidelines/button-guidelines/powered-by-uae-pass) are allowed, and are in the footer.
 - Get legal advice on UAE data protection law, and publish a privacy policy.
 
 ## Known limits

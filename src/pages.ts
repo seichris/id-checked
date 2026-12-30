@@ -31,6 +31,8 @@ interface PageOptions {
   wide?: boolean;
 }
 
+// UAE PASS allows the words "[product], powered by UAE PASS". Adding their logo needs their written consent:
+// https://docs.uaepass.ae/guidelines/design-guidelines/button-guidelines/powered-by-uae-pass
 function page(env: Env, title: string, body: Html, { description, wide }: PageOptions = {}): string {
   const isTest = env.uaepass.env !== "production";
   return html`<!doctype html>
@@ -48,7 +50,10 @@ ${isTest && html`<p class="test-bar"><strong>Test server.</strong> It uses UAE P
 <p class="brand"><a href="/">ID checked</a></p>
 ${body}
 </main>
-<footer>Not affiliated with or endorsed by UAE PASS or GitHub. <a href="https://github.com/seichris/id-checked">Source code</a></footer>
+<footer>
+<strong>ID checked, powered by UAE PASS</strong>
+<p>Not affiliated with or endorsed by UAE PASS or GitHub. <a href="https://github.com/seichris/id-checked">Source code</a></p>
+</footer>
 </body>
 </html>`.value;
 }
@@ -61,7 +66,7 @@ const PULL_ICON = new Html(
 
 // Drawn rather than an emoji, because Windows shows flag emoji as letters.
 const UAE_FLAG = new Html(
-  '<svg class="flag" viewBox="0 0 12 6" aria-hidden="true"><path fill="#00732f" d="M0 0h12v2H0z"/><path fill="#fff" d="M0 2h12v2H0z"/><path fill="#000" d="M0 4h12v2H0z"/><path fill="#f00" d="M0 0h3v6H0z"/></svg>',
+  '<svg class="flag" viewBox="0 0 18 12" aria-hidden="true"><path fill="#00732f" d="M0 0h18v4H0z"/><path fill="#fff" d="M0 4h18v4H0z"/><path fill="#000" d="M0 8h18v4H0z"/><path fill="#f00" d="M0 0h5v12H0z"/></svg>',
 );
 
 // Made-up pull requests. The checked one must not look like better code, only like a known person.
@@ -257,6 +262,7 @@ body { --side: max(1.25rem, (100% - 43.5rem) / 2); }
 body.wide { --side: max(1.25rem, (100% - 66rem) / 2); }
 main { padding: 2rem var(--side) 3rem; }
 footer { padding: 1rem var(--side) 2rem; color: var(--soft); font-size: .875rem; }
+footer p { margin: .15rem 0 0; }
 a { color: var(--green); }
 .brand { margin: 0 0 2.5rem; font-weight: 650; }
 .brand a { color: inherit; text-decoration: none; }
@@ -324,7 +330,7 @@ figcaption { margin-top: .9rem; color: var(--soft); font-size: .875rem; }
 .pulls .known div > span { display: flex; align-items: center; gap: .5rem; margin-top: .2rem; color: var(--green); font-size: 1rem; font-weight: 600; }
 .pull { flex: none; width: 1.15rem; height: 1.15rem; margin-top: .2rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .known .pull { color: var(--green); }
-.flag { flex: none; width: 1.7rem; height: .85rem; border-radius: .125rem; box-shadow: 0 0 0 1px var(--line); }
+.flag { flex: none; width: 1.35rem; height: .9rem; border-radius: .125rem; box-shadow: 0 0 0 1px var(--line); }
 .problem { --soft: #b4c9be; padding-block: clamp(3rem, 7vw, 5rem); background: var(--deep); color: #f1f7f3; }
 .problem a { color: inherit; text-underline-offset: .2em; }
 .problem p:last-child { margin: 0; }
