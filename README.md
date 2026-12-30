@@ -35,6 +35,7 @@ When you share UAE status, the app also posts one comment per pull request. It s
 
 - **Unticking** a detail deletes it here and rewrites your checks, including on older commits.
 - **Removing** your ID check deletes your record and changes your checks to "ID not checked".
+- **Backups** may keep deleted details for up to a week. The account page promises this, so don't keep yours for longer.
 - **Pull requests:** the server also keeps the repo, number, commit and author of each PR it sees, plus the comment ID and a digest of its text for updates and removal.
 
 Something that was public may already have been copied by others. Removing it here can't undo that.
@@ -61,6 +62,8 @@ Open http://127.0.0.1:3000, and http://127.0.0.1:3003 to see the pretend pull re
 4. **Install the app** on a repo and open a pull request. The app needs read and write access to Checks and Pull requests. For existing installations, approve the Pull requests permission update to enable comments.
 
 Run one copy of the server at a time. It uses a local SQLite file.
+
+To back up that file while the server runs, use SQLite's `VACUUM INTO`. A plain copy can be broken if the server is writing at that moment. Restoring a backup also brings back anything people have removed or unticked since it was made.
 
 ### Staging and production
 
