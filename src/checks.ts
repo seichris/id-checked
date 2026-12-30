@@ -138,12 +138,19 @@ export class Checks {
     if (!run || (!dirty && !(force && body))) return;
     const { installationId, repoName } = run;
     let id = previous?.id ?? null;
-    if (previous && !id) {
-      id = await this.#github.findComment(installationId, repoName, prNumber, COMMENT_MARKER);
-    }
-    // Record the in-flight write before sending, so a simultaneous opt-out or
-    // lost HTTP response always leaves a retryable record.
+    // Record the in-flight write before waiting for anything, so a simultaneous
+    // opt-out or lost HTTP response always leaves a retryable record.
     this.#store.setComment(repoId, prNumber, { id, shown: null });
+    if (!id || !body || force) {
+      // GitHub can finish a create after we gave up on it. Look for every copy, so
+      // a comment is never posted twice and none outlives an opt-out.
+      const found = await this.#github.findComments(installationId, repoName, prNumber, COMMENT_MARKER);
+      id ??= found[0] ?? null;
+      this.#store.setComment(repoId, prNumber, { id, shown: null });
+      for (const copy of found) {
+        if (copy !== id) await this.#github.changeComment(installationId, repoName, prNumber, copy, null);
+      }
+    }
     if (id && !await this.#github.changeComment(installationId, repoName, prNumber, id, body)) id = null;
     if (body && !id) {
       this.#store.setComment(repoId, prNumber, { id: null, shown: null });

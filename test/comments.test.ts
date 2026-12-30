@@ -62,6 +62,44 @@ describe("PR conversation", () => {
     assert.deepEqual(w.github.comments, [copy]);
   });
 
+  it("removes every copy of its own comment on opt-out, and nobody else's", async () => {
+    const browser = await setup();
+    await browser.verify("resident", ["residency"]);
+    await w.openPr();
+    const original = w.github.comments[0]!;
+    // GitHub can finish a slow create after we gave up on it and posted another.
+    const late = { ...original, id: 900 };
+    const quoted = { ...original, id: 901, user: { type: "User" }, performed_via_github_app: { id: 2 } };
+    w.github.comments.push(late, quoted);
+    await browser.submit("/account/save");
+    assert.deepEqual(w.github.comments, [quoted]);
+    assert.doesNotMatch(await browser.page(), /Update now/);
+  });
+
+  it("finds its earlier comment instead of posting again when its own record is missing", async () => {
+    const browser = await setup();
+    await browser.verify("resident", ["residency"]);
+    await w.openPr();
+    w.store.setComment(55, 12, null);
+    await w.openPr();
+    assert.equal(w.github.commentSequence, 1);
+    await browser.submit("/account/remove");
+    assert.equal(w.github.comments.length, 0);
+  });
+
+  it("leaves no comment when someone opts out while it is being posted", async () => {
+    const browser = await setup();
+    await browser.verify("resident", ["residency"]);
+    w.github.slowCommentsMs = 150;
+    const opening = w.openPr();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    await browser.submit("/account/remove");
+    await opening;
+    assert.equal(w.github.comments.length, 0);
+    assert.equal(w.store.getComment(55, 12), null);
+    assert.doesNotMatch(await browser.page(), /Update now/);
+  });
+
   it("updates in place on re-run and recovers when a moderator deleted the comment", async () => {
     const browser = await setup();
     await browser.verify("resident", ["residency"]);

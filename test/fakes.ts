@@ -76,6 +76,7 @@ export class FakeGitHub {
   commentSequence = 0;
   loseCommentResponse = false;
   denyComments = false;
+  slowCommentsMs = 0;
   failUpdates = false;
   failLookups = false;
   slowCreateMs = 0;
@@ -134,6 +135,7 @@ export class FakeGitHub {
     const single = /^\/repos\/([^/]+\/[^/]+)\/issues\/comments\/(\d+)$/.exec(url.pathname);
     if ((thread || single) && auth === "installation-token") {
       if (this.denyComments) return json(res, 403, {});
+      if (this.slowCommentsMs) await new Promise((r) => setTimeout(r, this.slowCommentsMs));
       if (thread) {
         const repo = thread[1]!;
         const pr = Number(thread[2]);

@@ -114,17 +114,18 @@ export class GitHub {
     await this.#api("PATCH", `/repos/${repo}/check-runs/${checkRunId}`, token, checkBody(output));
   }
 
-  // Only needed after an interrupted create. A marker copied by another user or bot
-  // is never authority to edit their comment.
-  async findComment(installation: number, repo: string, pr: number, marker: string): Promise<number | null> {
+  /** This app's own comments, oldest first. A marker copied by another user or bot is never authority to edit theirs. */
+  async findComments(installation: number, repo: string, pr: number, marker: string): Promise<number[]> {
     const token = await this.#installationToken(installation);
+    const ours: number[] = [];
     for (let page = 1; ; page++) {
       const path = `/repos/${repo}/issues/${pr}/comments?per_page=100&page=${page}`;
       const comments = (await this.#api("GET", path, token)) as IssueComment[];
-      const ours = comments.find(c => c.user?.type === "Bot" &&
-        String(c.performed_via_github_app?.id) === this.#config.github.appId && c.body?.includes(marker));
-      if (ours) return ours.id;
-      if (comments.length < 100) return null;
+      for (const c of comments) {
+        const isOurs = c.user?.type === "Bot" && String(c.performed_via_github_app?.id) === this.#config.github.appId;
+        if (isOurs && c.body?.includes(marker)) ours.push(c.id);
+      }
+      if (comments.length < 100) return ours;
     }
   }
 
